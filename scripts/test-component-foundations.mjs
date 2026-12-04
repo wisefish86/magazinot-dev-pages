@@ -7,6 +7,33 @@ const browser=await chromium.launch({headless:true});
 try{
   const page=await browser.newPage({viewport:{width:1200,height:900},reducedMotion:'reduce'});
   await page.route('**/*',route=>route.abort());
+  // Test actual UI Kit markup (not a duplicate media demo), plus semantic
+  // cursor states. CSS must not give an outside plain button the new cursor.
+  const kitSource=fs.readFileSync('pages/ui-kit.html','utf8').split('<!-- AUTO:MAGAZINOT_UI_JS -->')[0];
+  const kitDemo=kitSource.match(/<h3>Обрезка и вписывание изображений<\/h3>[\s\S]*?<\/section>/)?.[0];
+  assert.ok(kitDemo,'Media comparison missing in UI Kit');
+  const cursorFixture='<button id="outside">Outside</button><main class="mk-ui"><button id="active" class="mot-btn"><span>Action</span></button><button id="disabled" class="mot-btn" disabled>Disabled</button><a id="link" href="#test">Link</a><a id="unavailable" class="mot-media-card--coming-soon" href="#test" aria-disabled="true">Unavailable</a><details><summary id="summary">More</summary></details><label class="mot-choice" id="choice"><input type="checkbox">Choice</label><input id="text" type="text"><select id="select"><option>One</option></select><button id="step" data-step>Step</button><img id="zoom" class="mot-docpage__zoomable" role="button" alt="Zoom"><div id="static" class="mot-card">Static</div><section>'+kitDemo+'</main>';
+  for(const width of [1440,390]){
+    await page.setViewportSize({width,height:900});
+    await page.setContent('<!doctype html><html><body>'+cursorFixture+'</body></html>');
+    const outside=await page.locator('#outside').evaluate(el=>getComputedStyle(el).cursor);
+    await page.addStyleTag({content:css});
+    const cursors={'#active':'pointer','#active span':'pointer','#disabled':'not-allowed','#link':'pointer','#unavailable':'not-allowed','#summary':'pointer','#choice':'pointer','#choice input':'pointer','#text':'text','#select':'pointer','#step':'pointer','#zoom':'zoom-in'};
+    for(const [selector,expected] of Object.entries(cursors)){
+      assert.equal(await page.locator(selector).evaluate(el=>getComputedStyle(el).cursor),expected,selector+' cursor at '+width);
+    }
+    assert.equal(await page.locator('#disabled').evaluate(el=>getComputedStyle(el).pointerEvents),'auto');
+    assert.equal(await page.locator('#outside').evaluate(el=>getComputedStyle(el).cursor),outside);
+    assert.notEqual(await page.locator('#static').evaluate(el=>getComputedStyle(el).cursor),'pointer');
+    const media=await page.locator('.mot-media-frame').evaluateAll(nodes=>nodes.map(el=>({
+      width:el.clientWidth,height:el.clientHeight,fit:getComputedStyle(el.querySelector('img')).objectFit
+    })));
+    assert.equal(media.length,2);
+    assert.ok(media[0].height>0 && Math.abs(media[0].width-media[0].height)<=1);
+    assert.ok(Math.abs(media[0].height-media[1].height)<=1 && Math.abs(media[0].width-media[1].width)<=1);
+    assert.deepEqual(media.map(m=>m.fit),['contain','cover']);
+  }
+  await page.setViewportSize({width:1200,height:900});
   const frame='.mot-card,.mot-feature-card,.mot-stat-card,.mot-product-card,.mot-testimonial';
   for(const kit of [false,true]){
     await page.setContent(`<!doctype html><html><head><style>${css}</style></head><body>

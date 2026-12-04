@@ -141,6 +141,28 @@
 .mk-ui a {
   text-decoration:none
 }
+/* Interaction affordance: semantic actions only, scoped to the new UI.
+   Body-level lightbox is the explicit portal exception. */
+.mk-ui :is(a[href],button,summary,select,input[type="button"],input[type="submit"],input[type="reset"],input[type="checkbox"],input[type="radio"],input[type="file"],input[type="range"],[role="button"],[role="tab"],[role="option"],[role="switch"],[role="checkbox"],[role="radio"],[role="menuitem"],.mot-choice,.mot-switch,.mot-upload),
+.mot-doc-lightbox button {
+  cursor:pointer;
+}
+.mk-ui :is(input:not([type]),input[type="text"],input[type="search"],input[type="email"],input[type="tel"],input[type="url"],input[type="password"],input[type="number"],textarea) {
+  cursor:text;
+}
+.mk-ui :is(:disabled,[aria-disabled="true"],.mot-media-card--coming-soon),
+.mk-ui :is(.mot-choice,.mot-switch,.mot-upload):has(input:disabled),
+.mot-doc-lightbox button:disabled {
+  cursor:not-allowed;
+}
+/* Native disabled controls already suppress activation; keep their hover target. */
+.mk-ui button:disabled,
+.mk-ui input:disabled {
+  pointer-events:auto;
+}
+.mk-ui img.mot-docpage__zoomable {
+  cursor:zoom-in;
+}
 .mk-ui p a, .mk-ui li a, .mk-ui .mot-inline-link {
   color:var(--c-link);
   text-decoration-line:underline;
@@ -395,7 +417,7 @@ a.mot-media-card:hover .mot-media-card__media img, a.mot-media-card:focus-visibl
 }
 .mot-media-card--coming-soon {
   grid-template-columns:96px minmax(0,1fr) auto;
-  cursor:default;
+  cursor:not-allowed;
   border-color:#e1e8eb;
   background:#fafcfc;
   box-shadow:none;
@@ -4863,7 +4885,7 @@ a.mot-link-panel__featured:hover .mot-link-panel__featured-copy strong, a.mot-li
   border:0;
   background:transparent;
   color:var(--c-muted);
-  cursor:help
+  cursor:pointer
 }
 .mot-kit .mot-marker-catalog__matrix .mot-marker-catalog__info-trigger svg {
   width:19px;
@@ -5055,7 +5077,7 @@ a.mot-link-panel__featured:hover .mot-link-panel__featured-copy strong, a.mot-li
 .mot-marker-catalog__hazard-trigger {
   display:inline-flex;align-items:center;justify-content:center;
   width:36px;min-height:36px;padding:2px;border:0;background:transparent;
-  cursor:help;border-radius:5px;
+  cursor:pointer;border-radius:5px;
 }
 .mot-marker-catalog__hazard-trigger:focus-visible {
   outline:var(--mot-focus-outline,2px solid var(--c-accent));outline-offset:2px;
