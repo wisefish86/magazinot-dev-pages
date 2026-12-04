@@ -324,8 +324,16 @@
   // remain explicitly separate integration points.
   const uiRoot = element => element instanceof Element ? element.closest('.mk-ui') : null;
   const uiAll = selector => Array.from(document.querySelectorAll(selector)).filter(uiRoot);
-  const uiClosest = (target, selector) => uiRoot(target) ? target.closest(selector) : null;
-  const uiTarget = (source, id) => id ? uiRoot(source)?.querySelector('#' + CSS.escape(id)) : null;
+  const uiClosest = (target, selector) => {
+    const root = uiRoot(target);
+    const match = root ? target.closest(selector) : null;
+    return match && uiRoot(match) === root ? match : null;
+  };
+  const uiTarget = (source, id) => {
+    const root = uiRoot(source);
+    const target = id && root ? root.querySelector('#' + CSS.escape(id)) : null;
+    return target && uiRoot(target) === root ? target : null;
+  };
 
 
   function initPageTitle(){
