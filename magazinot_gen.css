@@ -163,6 +163,11 @@
 .mk-ui img.mot-docpage__zoomable {
   cursor:zoom-in;
 }
+/* Icons and labels must not break the cursor of their semantic action.
+   Keep image zoom and editable fields independent. */
+.mk-ui :is(button,a[href],summary,[role="option"],[role="tab"]) :where(svg,svg *,span,small,strong,b,em,img:not(.mot-docpage__zoomable)) {
+  cursor:inherit;
+}
 .mk-ui p a, .mk-ui li a, .mk-ui .mot-inline-link {
   color:var(--c-link);
   text-decoration-line:underline;
@@ -2715,6 +2720,16 @@ a.mot-link-panel__row:hover .mot-link-panel__row-chevron {
   color:inherit;
   text-decoration:none!important;
   transition:border-color var(--motion-fast),background var(--motion-fast),transform var(--motion-fast)
+}
+/* A file row is a real anchor or a demonstration button, never a fake action. */
+.mk-ui button.mot-file {
+  width:100%;
+  font:inherit;
+  text-align:left;
+}
+.mk-ui .mot-file:focus-visible {
+  outline:var(--mot-focus-outline,2px solid var(--c-accent));
+  outline-offset:2px;
 }
 .mot-file:hover {
   border-color:#b7d0cc;

@@ -48,6 +48,7 @@ jobs:
           path: source-reference
           sparse-checkout: |
             reference/magazinot/pipemarkers/hazards
+            reference/magazinot/legacy-css
           persist-credentials: false
       - name: Stage original hazard pictograms for local browser QA
         run: |
@@ -61,6 +62,8 @@ jobs:
       - name: Audit component CSS inventory
         run: node scripts/audit-magazinot-css.mjs --check
       - name: Verify shared component foundations
+        env:
+          MOT_LEGACY_CSS_DIR: source-reference/reference/magazinot/legacy-css
         run: node scripts/test-component-foundations.mjs
       - name: Capture desktop and mobile screenshots
         run: node scripts/visual-qa.mjs

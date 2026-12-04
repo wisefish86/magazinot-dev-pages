@@ -33,6 +33,43 @@ try{
     assert.ok(Math.abs(media[0].height-media[1].height)<=1 && Math.abs(media[0].width-media[1].width)<=1);
     assert.deepEqual(media.map(m=>m.fit),['contain','cover']);
   }
+  // Inspect the exact gallery blocks reported by the user, including nested
+  // icon/label hit targets, with the archived CMS styles before and after new CSS.
+  const cursorSections=['Файлы / downloads','Search / filters','Product / commerce summary'].map(heading=>{
+    const start=kitSource.indexOf('<h2>'+heading+'</h2>');
+    assert.ok(start>=0,'Missing UI Kit section '+heading);
+    const end=kitSource.indexOf('</section>',start);
+    assert.ok(end>start);
+    return '<section>'+kitSource.slice(start,end+10);
+  }).join('');
+  const archived=process.env.MOT_LEGACY_CSS_DIR;
+  const legacyStyles=archived?['mot_main.css','highslide.css','a_main.css','magazinot_custom.css'].map(name=>fs.readFileSync(archived+'/'+name,'utf8')):[];
+  for(const width of [1440,390]){
+    await page.setViewportSize({width,height:900});
+    for(const legacyFirst of [true,false]){
+      await page.setContent('<!doctype html><html><body><main class="mk-ui mot-kit">'+cursorSections+'</main></body></html>');
+      if(legacyFirst)for(const legacy of legacyStyles)await page.addStyleTag({content:legacy});
+      await page.addStyleTag({content:css});
+      if(!legacyFirst)for(const legacy of legacyStyles)await page.addStyleTag({content:legacy});
+      for(const selector of ['.mot-download-direct','.mot-download-menu__trigger','.mot-download-menu__link','.mot-file','.mot-file__action','.mot-file__title','.mot-file__icon','.mot-filter-bar > button','.mot-selectbox__button','.mot-product-summary__actions > button','.mot-quantity button']){
+        const values=await page.locator(selector).evaluateAll(nodes=>nodes.map(el=>getComputedStyle(el).cursor));
+        assert.ok(values.length,selector+' missing');
+        assert.ok(values.every(value=>value==='pointer'),selector+' cursor at '+width+'px; legacyFirst='+legacyFirst+': '+values.join(', '));
+      }
+      assert.equal(await page.locator('#kit-search').evaluate(el=>getComputedStyle(el).cursor),'text');
+      assert.equal(await page.locator('.mot-file').count(),2);
+    }
+  }
+  // The compact list must actually respond to a click; demo files do not exist.
+  await page.evaluate(()=>{window.__magazinotUiInitialized=false;});
+  await page.addScriptTag({content:fs.readFileSync('magazinot_gen.js','utf8')});
+  for(const row of await page.locator('.mot-file').all()){
+    await row.click();
+    assert.equal(await page.locator('#kit-download-demo').evaluate(el=>el.open),true);
+    await page.locator('#kit-download-demo [data-ui-dialog-close]').last().click();
+    assert.equal(await page.locator('#kit-download-demo').evaluate(el=>el.open),false);
+  }
+  console.log('Actual file, search and commerce controls verified in both stylesheet orders.');
   await page.setViewportSize({width:1200,height:900});
   const frame='.mot-card,.mot-feature-card,.mot-stat-card,.mot-product-card,.mot-testimonial';
   for(const kit of [false,true]){
