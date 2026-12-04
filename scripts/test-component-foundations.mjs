@@ -85,4 +85,60 @@ try{
     }
   }
   console.log('Shared card/field foundations, focus states and theme overrides verified with and without UI Kit.');
+
+    // Phase 1 boundary: legacy elements must not receive new card/button styling
+    // or be initialized as new UI merely because a class/attribute matches.
+    const hostFixture=`<article class="mot-card"><p>Card probe</p></article>
+      <button class="mot-btn mot-btn--primary" type="button">Action probe</button>
+      <div class="mot-accordion"><details><summary>Accordion probe</summary><p>Text</p></details></div>
+      <button data-ui-price-download="42" type="button">Price probe</button>`;
+    await page.setContent('<!doctype html><html><body><aside id="legacy">'+hostFixture+'</aside><main class="mk-ui" id="new-ui">'+hostFixture+'</main></body></html>');
+    const styles=async()=>page.locator('#legacy .mot-card, #legacy .mot-btn').evaluateAll(nodes=>nodes.map(el=>{
+      const s=getComputedStyle(el);
+      return [s.display,s.borderTopWidth,s.borderTopLeftRadius,s.backgroundColor,s.paddingTop,s.fontSize,s.color];
+    }));
+    const baseline=await styles();
+    await page.addStyleTag({content:css});
+    assert.deepEqual(await styles(),baseline,'New card/button CSS leaked into legacy DOM');
+    assert.equal(await page.locator('#new-ui .mot-card').evaluate(el=>getComputedStyle(el).borderTopLeftRadius),'16px');
+    await page.evaluate(()=>{window.__magazinotUiInitialized=false;window.__priceCalls=[];window.download_price=(el,n)=>window.__priceCalls.push([el.closest('.mk-ui')?.id||'legacy',n]);});
+    await page.addScriptTag({content:fs.readFileSync('magazinot_gen.js','utf8')});
+    assert.equal(await page.locator('#legacy details').getAttribute('data-ui-accordion-ready'),null);
+    assert.equal(await page.locator('#new-ui details').getAttribute('data-ui-accordion-ready'),'1');
+    await page.locator('#legacy [data-ui-price-download]').click();
+    await page.locator('#new-ui [data-ui-price-download]').click();
+    assert.deepEqual(await page.evaluate(()=>window.__priceCalls),[['new-ui',42]]);
+
+    // Archived production CSS is checked in both stylesheet orders. Treat
+    // inbound differences as an inventory for the next cascade-cleanup phase.
+    // The outbound card/button isolation remains a hard assertion.
+    const legacyDir=process.env.MOT_LEGACY_CSS_DIR;
+    if(legacyDir){
+      const filenames=['mot_main.css','highslide.css','a_main.css','magazinot_custom.css'];
+      const legacyStyles=filenames.map(name=>fs.readFileSync(legacyDir+'/'+name,'utf8'));
+      const shell='<!doctype html><html><body><aside id="legacy">'+hostFixture+'</aside><main class="mk-ui" id="new-ui">'+hostFixture+'</main></body></html>';
+      const snapshot=async selector=>page.locator(selector).evaluateAll(nodes=>nodes.map(el=>{
+        const s=getComputedStyle(el);
+        return Object.fromEntries(['display','fontFamily','fontSize','fontWeight','lineHeight','color','backgroundColor','borderTopWidth','borderTopLeftRadius','paddingTop','paddingLeft','marginTop','marginBottom'].map(key=>[key,s[key]]));
+      }));
+      for(const width of [1440,390]){
+        await page.setViewportSize({width,height:900});
+        await page.setContent(shell);
+        await page.addStyleTag({content:css});
+        const expected=await snapshot('#new-ui .mot-card, #new-ui .mot-btn, #new-ui summary, #new-ui p');
+        for(const newFirst of [true,false]){
+          await page.setContent(shell);
+          for(const legacy of legacyStyles)await page.addStyleTag({content:legacy});
+          const outside=await styles();
+          if(newFirst)await page.setContent(shell);
+          await page.addStyleTag({content:css});
+          if(newFirst)for(const legacy of legacyStyles)await page.addStyleTag({content:legacy});
+          assert.deepEqual(await styles(),outside,'Card/button styles leaked outside root with legacy CSS at '+width+'px');
+          const actual=await snapshot('#new-ui .mot-card, #new-ui .mot-btn, #new-ui summary, #new-ui p');
+          const differences=actual.flatMap((item,i)=>Object.keys(item).filter(key=>item[key]!==expected[i][key]).map(key=>({element:i,property:key,standalone:expected[i][key],withLegacy:item[key]})));
+          console.log('Legacy cascade inventory '+JSON.stringify({width,newFirst,differences}));
+        }
+      }
+    }else console.log('MOT_LEGACY_CSS_DIR not set; archived cascade inventory skipped.');
+
 }finally{await browser.close();}
