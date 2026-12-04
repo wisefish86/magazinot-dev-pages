@@ -606,7 +606,11 @@
 const notes=document.createElement('div');
       notes.className='mot-marker-catalog__notes';
       notes.innerHTML='<strong>Примечания к маркировке</strong><ul><li>На маркерах без надписи информацию можно нанести вручную подходящим химически стойким маркером.</li><li>Знаки опасности соответствуют характеристикам транспортируемого вещества; выбирайте их по проектной документации.</li><li>Если нужного наименования нет в каталоге, укажите его в запросе на изготовление.</li></ul>';
-      if(viewport)viewport.insertAdjacentElement('afterend',legend);
+      // Legend/notes are siblings of the entire table-only shell, never part of
+      // the fixed rail frame or the scroll gradient's containing block.
+      const tableShell=viewport?.closest('.mot-table-scroll-shell')
+        ||viewport?.closest('.mot-marker-catalog__fixed-frame')||viewport;
+      if(tableShell)tableShell.insertAdjacentElement('afterend',legend);
       else catalog.appendChild(legend);
       legend.insertAdjacentElement('afterend',notes);
       function renderCategory(category){

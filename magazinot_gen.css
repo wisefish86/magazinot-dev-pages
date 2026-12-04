@@ -194,7 +194,7 @@
 }
 .mk-ui h1, .mk-ui h2, .mk-ui h3, .mk-ui h4 {
   margin-top:0;
-  padding-left:0!important;
+  padding-left:var(--mot-heading-inset,0px)!important;
   color:var(--c-heading);
   font-family:var(--font-sans);
   font-style:normal;
@@ -3956,7 +3956,7 @@ a.mot-link-panel__row:hover .mot-link-panel__row-chevron {
   top:0;
   right:0;
   bottom:50px;
-  width:72px;
+  width:20px;
   background:linear-gradient(to right,rgba(255,255,255,0),var(--c-surface,#fff));
   pointer-events:none;
   opacity:0;
@@ -5457,11 +5457,17 @@ a.mot-link-panel__featured:hover .mot-link-panel__featured-copy strong, a.mot-li
     display:grid;
     grid-template-columns:30px minmax(0,1fr);
     gap:12px;
-    padding:0 0 16px
+    align-items:start;
+    padding:0 0 18px;
 }
-  .mot-timeline--horizontal .mot-timeline__marker {
-    margin:0
-}
+  .mot-timeline--horizontal > .mot-timeline__item:last-child { padding-bottom:0; }
+  .mot-timeline--horizontal .mot-timeline__marker { margin:0; }
+  .mot-timeline--horizontal .mot-timeline__content { margin-top:0; padding-top:2px; }
+  /* Connect marker centers, inside the left rail only. */
+  .mot-timeline--horizontal > .mot-timeline__item:not(:last-child)::after {
+    content:""; position:absolute; left:14px; top:14px; bottom:-14px;
+    width:1px; background:var(--c-line); z-index:0; pointer-events:none;
+  }
 }
 /* Compact category links: existing navigation semantics without image tiles. */
 .mot-category-links {
@@ -5659,7 +5665,7 @@ a.mot-link-panel__featured:hover .mot-link-panel__featured-copy strong, a.mot-li
   --ui-fade-bg:var(--c-soft)
 }
 .mot-kit .mot-carousel.mot-scroll-cue {
-  --ui-fade-size:72px
+  --ui-fade-size:20px
 }
 .mot-kit .mot-carousel__track {
   min-width:0
@@ -5755,28 +5761,6 @@ a.mot-link-panel__featured:hover .mot-link-panel__featured-copy strong, a.mot-li
 .mot-kit .mot-table-wrap:has(.mot-table--wide) {
   overflow-x:auto
 }
-/* Mobile timeline connector belongs to each step, never beyond the last marker. */
-@media(max-width:620px) {
-  .mot-timeline--horizontal .mot-timeline__item {
-  display:block;
-    padding:0 10px 0 0;
-    min-width:0;
-    position:relative
-}
-  .mot-timeline--horizontal .mot-timeline__item:not(:last-child)::after {
-    content:"";
-    position:absolute;
-    left:14px;
-    top:14px;
-    bottom:-15px;
-    width:1px;
-    background:var(--c-line);
-    z-index:0
-}
-  .mot-timeline--horizontal .mot-timeline__item:last-child::after {
-    display:none
-}
-}
 /* Selection highlight maintains padding on each wrapped line. */
 .mot-highlight,.mot-readable mark {
   box-decoration-break:clone;
@@ -5789,8 +5773,9 @@ a.mot-link-panel__featured:hover .mot-link-panel__featured-copy strong, a.mot-li
   -webkit-box-decoration-break:clone;
   padding:2px 5px
 }
-/* Carousel affordance: a stateful fade shows remaining content on either side. */
-.mot-kit .mot-carousel.mot-scroll-cue::before,.mot-kit .mot-carousel.mot-scroll-cue::after {
+/* Carousel: show only the next partially visible card, never fade the left edge. */
+.mot-kit .mot-carousel.mot-scroll-cue::before { display:none; }
+.mot-kit .mot-carousel.mot-scroll-cue::after {
   display:block;
   top:0;
   bottom:50px
@@ -6041,7 +6026,8 @@ a.mot-link-panel__featured:hover .mot-link-panel__featured-copy strong, a.mot-li
 .mot-table--sticky-first tbody tr:nth-child(odd) > :first-child{background:var(--c-surface)}
 .mot-table--sticky-first tbody tr:nth-child(even) > :first-child{background:var(--table-row-alt)}
 .mot-table-wrap[data-scroll-left="true"] .mot-table--sticky-first :is(thead th:first-child,tbody tr > :first-child){box-shadow:none}
-.mot-kit .mot-table-scroll-shell:has(.mot-table--sticky-first)::before{display:none}
+.mot-kit .mot-table-scroll-shell:has(.mot-table--sticky-first)::before,
+.mot-kit .mot-table-scroll-shell:has(.mot-table-wrap--sticky-col)::before{display:none}
 .mot-accordion--section{
   border:1px solid var(--c-line);border-radius:var(--radius-lg);
   background:var(--c-surface);overflow:hidden;
@@ -6196,9 +6182,9 @@ a.mot-link-panel__featured:hover .mot-link-panel__featured-copy strong, a.mot-li
 @media(max-width:767px) {
   .mk-ui .mot-table-wrap--cards[data-table-card-ready="true"] > table { display:none; }
   .mk-ui .mot-table-wrap--cards[data-table-card-ready="true"] > .mot-table-mobile-cards { display:grid; gap:12px; padding:12px; }
-  .mk-ui .mot-table-mobile-card { background:var(--c-surface); border:1px solid var(--c-line); border-radius:14px; overflow:hidden; }
-  .mk-ui .mot-table-mobile-card__heading { margin:0; padding:12px 14px; background:var(--table-head); font-size:16px; font-weight:750; }
-  .mk-ui .mot-table-mobile-card__details { margin:0; padding:4px 14px 12px; }
+  .mk-ui .mot-table-mobile-card { --mot-table-card-inset:14px; background:var(--c-surface); border:1px solid var(--c-line); border-radius:14px; overflow:hidden; }
+  .mk-ui .mot-table-mobile-card__heading { --mot-heading-inset:var(--mot-table-card-inset); margin:0; padding:12px var(--mot-table-card-inset); background:var(--table-head); font-size:16px; font-weight:750; }
+  .mk-ui .mot-table-mobile-card__details { margin:0; padding:4px var(--mot-table-card-inset) 12px; }
   .mk-ui .mot-table-mobile-card__item { padding:9px 0; border-bottom:1px solid var(--c-line); }
   .mk-ui .mot-table-mobile-card__item:last-child { border-bottom:0; }
   .mk-ui .mot-table-mobile-card dt { color:var(--c-heading); font-size:13px; font-weight:700; }

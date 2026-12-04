@@ -131,6 +131,11 @@ try {
         const style=getComputedStyle(el);
         const parent=el.parentElement.getBoundingClientRect();
         const rect=el.getBoundingClientRect();
+        const viewport=el.parentElement.querySelector('.mot-marker-catalog__table');
+        const tableRect=viewport.getBoundingClientRect();
+        const legend=el.closest('[data-ui-marker-catalog]').querySelector('.mot-marker-catalog__legend');
+        const shell=viewport.closest('.mot-table-scroll-shell');
+        if(rect.bottom>tableRect.bottom+1 || rect.top<tableRect.top-1 || el.parentElement.contains(legend) || shell?.contains(legend))throw new Error('Matrix rail or scroll shell extends into legend');
         const shadows=[...el.parentElement.querySelectorAll('tbody tr td:first-child')].map(x=>getComputedStyle(x).boxShadow);
         const depth=getComputedStyle(el,'::after');
         return {height:rect.height,parentHeight:parent.height,left:rect.left-parent.left,
@@ -243,10 +248,24 @@ try {
     }
     const carousel=page.locator('[data-ui-carousel]').first();
     const fade=await carousel.evaluate(el=>({right:el.dataset.scrollRight,opacity:getComputedStyle(el,'::after').opacity,width:parseFloat(getComputedStyle(el,'::after').width)}));
-    if(fade.right==='true'&&(fade.opacity!=='1'||fade.width<50))
+    if(fade.right==='true'&&(fade.opacity!=='1'||fade.width<12||fade.width>24))
       throw new Error('Carousel right edge must fade smoothly while more cards remain: '+JSON.stringify(fade));
     if(fade.right==='true'&&await carousel.evaluate(el=>getComputedStyle(el,'::after').display==='none'))
       throw new Error('Carousel fade is hidden by a later CSS override');
+    if(await carousel.evaluate(el=>getComputedStyle(el,'::before').display)!=='none')
+      throw new Error('Carousel left edge must stay clear');
+    if(fade.right==='true'){
+      const viewport=carousel.locator('.mot-carousel__viewport');
+      await carousel.locator('[data-ui-carousel-next]').click();
+      await page.waitForFunction(()=>document.querySelector('[data-ui-carousel]').dataset.scrollLeft==='true');
+      if(await carousel.evaluate(el=>getComputedStyle(el,'::before').display)!=='none')
+        throw new Error('Carousel left edge faded after moving forward');
+      await viewport.evaluate(el=>{el.scrollLeft=el.scrollWidth;el.dispatchEvent(new Event('scroll'));});
+      await page.waitForFunction(()=>document.querySelector('[data-ui-carousel]').dataset.scrollRight==='false');
+      await page.waitForFunction(()=>getComputedStyle(document.querySelector('[data-ui-carousel]'),'::after').opacity==='0');
+      await viewport.evaluate(el=>{el.scrollLeft=0;el.dispatchEvent(new Event('scroll'));});
+    }
+
     const mediaHero=page.locator('.mot-hero--media').first();
     const mediaJoin=await mediaHero.evaluate(el=>{
       const media=el.querySelector('.mot-hero__media');

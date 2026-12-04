@@ -44,6 +44,34 @@ for(const name of pages){
       await Promise.all(images.map(img=>img.decode().catch(()=>{})));
       if(document.fonts?.ready)await document.fonts.ready;
     });
+    // Real gallery geometry: detect the mobile defects even when there is no overflow.
+    if(name==='ui-kit.html'){
+      const layoutIssues=await page.evaluate(()=>{
+        const issues=[];
+        if(innerWidth<=620){
+          for(const row of document.querySelectorAll('.mot-timeline--horizontal > .mot-timeline__item')){
+            const marker=row.querySelector('.mot-timeline__marker').getBoundingClientRect();
+            const copy=row.querySelector('.mot-timeline__content').getBoundingClientRect();
+            if(getComputedStyle(row).display!=='grid'||copy.left<marker.right+8||Math.abs(copy.top-marker.top)>8)
+              issues.push('Mobile timeline text overlaps or drops below marker');
+          }
+        }
+        if(innerWidth<768){
+          for(const card of document.querySelectorAll('.mot-table-mobile-card')){
+            const head=card.querySelector('.mot-table-mobile-card__heading');
+            const details=card.querySelector('.mot-table-mobile-card__details');
+            const left=parseFloat(getComputedStyle(head).paddingLeft),body=parseFloat(getComputedStyle(details).paddingLeft);
+            if(left<10||Math.abs(left-body)>1)issues.push('Mobile table card heading and body insets differ: '+left+'/'+body);
+          }
+        }
+        for(const wrap of document.querySelectorAll('.mot-table-wrap--sticky-col')){
+          const shell=wrap.closest('.mot-table-scroll-shell');
+          if(shell&&getComputedStyle(shell,'::before').display!=='none')issues.push('Sticky first column has a left gradient');
+        }
+        return issues;
+      });
+      errors.push(...layoutIssues.map(issue=>size.name+': '+issue));
+    }
     // Adaptive table contract: desktop horizontal scroll, mobile card projection from one data source.
     if(name==='ui-kit.html'){
       const tableQA=await page.evaluate(()=>[...document.querySelectorAll('.mot-table-wrap--cards')].map(wrap=>{
