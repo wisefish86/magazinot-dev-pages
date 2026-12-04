@@ -50,6 +50,26 @@ try{
 const components=new Set(inventory.flatMap(rule=>
   [...rule.selector.matchAll(/\.(mot-[a-zA-Z0-9_-]+)/g)].map(match=>match[1])));
 const unused=[...components].filter(name=>!referenced.has(name)).sort();
+// Guard the component families isolated in phase 1; do not silently allow
+// new unscoped card or button rules. Other families and body portals need review.
+function selectorBranches(selector){
+  let depth=0,quote='',start=0;
+  const parts=[];
+  for(let i=0;i<selector.length;i++){
+    const c=selector[i];
+    if(c==='\\'){i++;continue;}
+    if(quote){if(c===quote)quote='';continue;}
+    if(c==='"'||c==="'"){quote=c;continue;}
+    if(c==='('||c==='[')depth++;
+    if(c===')'||c===']')depth--;
+    if(c===','&&!depth){parts.push(selector.slice(start,i).trim());start=i+1;}
+  }
+  parts.push(selector.slice(start).trim());
+  return parts;
+}
+const isolationFamily=/^(?:a|button)?\.mot-(?:btn|card|feature-card|stat-card|product-card|testimonial)(?=$|[\s:.\[#>_~-])/;
+const isolatedViolations=inventory.flatMap(rule=>selectorBranches(rule.selector).filter(s=>isolationFamily.test(s)));
+for(const selector of isolatedViolations)console.error('Unscoped phase-1 component: '+selector);
 const seen=new Set();
 const duplicateRules=[];
 for(const rule of inventory){
@@ -60,4 +80,4 @@ for(const rule of inventory){
 console.log(`CSS inventory: ${inventory.length} rules; ${components.size} component classes; ${unused.length} unreferenced classes; ${duplicateRules.length} exact duplicate rules.`);
 for(const name of unused)console.error('Unreferenced component class: '+name);
 for(const rule of duplicateRules)console.error('Duplicate CSS rule: '+[...rule.context,rule.selector].join(' / '));
-if(process.argv.includes('--check')&&(unused.length||duplicateRules.length))process.exitCode=1;
+if(process.argv.includes('--check')&&(unused.length||duplicateRules.length||isolatedViolations.length))process.exitCode=1;
