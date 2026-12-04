@@ -143,11 +143,11 @@
 }
 /* Interaction affordance: semantic actions only, scoped to the new UI.
    Body-level lightbox is the explicit portal exception. */
-.mk-ui :is(a[href],button,summary,select,input[type="button"],input[type="submit"],input[type="reset"],input[type="checkbox"],input[type="radio"],input[type="file"],input[type="range"],[role="button"],[role="tab"],[role="option"],[role="switch"],[role="checkbox"],[role="radio"],[role="menuitem"],.mot-choice,.mot-switch,.mot-upload),
-.mot-doc-lightbox button {
+.mk-ui :is(a[href],button,summary,select,input[type="button"],input[type="submit"],input[type="reset"],input[type="checkbox"],input[type="radio"],input[type="file"],input[type="range"],[role="button"],[role="tab"],[role="option"],[role="switch"],[role="checkbox"],[role="radio"],[role="menuitem"],.mot-choice,.mot-switch,.mot-upload):not(:disabled,[aria-disabled="true"],.mot-media-card--coming-soon,.mot-docpage__zoomable),
+.mot-doc-lightbox button:not(:disabled,[aria-disabled="true"]) {
   cursor:pointer;
 }
-.mk-ui :is(input:not([type]),input[type="text"],input[type="search"],input[type="email"],input[type="tel"],input[type="url"],input[type="password"],input[type="number"],textarea) {
+.mk-ui :is(input:not([type]),input[type="text"],input[type="search"],input[type="email"],input[type="tel"],input[type="url"],input[type="password"],input[type="number"],textarea):not(:disabled,[aria-disabled="true"]) {
   cursor:text;
 }
 .mk-ui :is(:disabled,[aria-disabled="true"],.mot-media-card--coming-soon),
