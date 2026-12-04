@@ -5875,8 +5875,8 @@ a.mot-link-panel__featured:hover .mot-link-panel__featured-copy strong, a.mot-li
     padding:12px 0;border:0;background:transparent;color:inherit;
     font:inherit;text-align:left;cursor:pointer;
 }
-  [data-ui-mobile-section] > h2 > button::after { content:'⌄';padding-inline:10px; }
-  [data-ui-mobile-section][data-mobile-open] > h2 > button::after { content:'⌃'; }
+  [data-ui-mobile-section] > h2 > button::after { content:'\2304';padding-inline:10px; }
+  [data-ui-mobile-section][data-mobile-open] > h2 > button::after { content:'\2303'; }
   .mot-kit .mot-marker-catalog__table { display:block;overflow-x:auto;scrollbar-width:thin; }
   .mot-kit .mot-marker-catalog__matrix { min-width:860px; }
   /* One physical column width for every header/body cell; no border-collapse bleed. */

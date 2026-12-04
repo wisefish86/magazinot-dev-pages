@@ -57,6 +57,36 @@ const iconSource=fs.readFileSync(path.join(root,'site-assets/icons/ui-icons.svg'
 const iconIds=new Set([...iconSource.matchAll(/<symbol\s+id="([^"]+)"/g)].map(m=>m[1]));
 const errors=[];
 
+// The CMS transport can replace characters outside Windows-1251 with '?'.
+// Check the actual published source, including generated scripts, before FTP.
+// TextDecoder provides the full code page, not a growing list of past incidents.
+// JSON assets and the archived calculator are outside this HTML transport boundary.
+const cp1251Decoder=new TextDecoder('windows-1251');
+const cp1251Chars=new Set(cp1251Decoder.decode(Uint8Array.from({length:256},(_,i)=>i)));
+cp1251Chars.delete('\uFFFD');
+cp1251Chars.delete('\u0098');
+function validateCmsTransport(name,source){
+  let line=1;
+  for(const char of source){
+    if(char==='\n'){line++;continue;}
+    if(!cp1251Chars.has(char)){
+      errors.push(name+':'+line+': CMS-unsafe literal '+JSON.stringify(char)+' U+'+char.codePointAt(0).toString(16).toUpperCase().padStart(4,'0')+'; use a transport-safe equivalent or an explicit language escape');
+    }
+  }
+}
+validateCmsTransport('magazinot_gen.js',js);
+validateCmsTransport('magazinot_gen.css',css.replace(/\/\*[\s\S]*?\*\//g,comment=>comment.replace(/[^\n]/g,' ')));
+for(const file of walk(pagesDir)){
+  if(path.basename(file)==='markirovka-strelki-calculator-original.html')continue;
+  const html=fs.readFileSync(file,'utf8');
+  if(!/class="[^"]*\bmk-ui\b/.test(html))continue;
+  validateCmsTransport(path.relative(root,file),html);
+  const markup=html.replace(/<!-- AUTO:MAGAZINOT_UI_JS -->[\s\S]*?<!-- \/AUTO:MAGAZINOT_UI_JS -->/g,'');
+  for(const match of markup.matchAll(/(?:>\s*|[+\d]\s*)\?\d+(?=[….,\s]|<)|\d\s*\?\s*\d/g)){
+    errors.push(path.relative(root,file)+': suspicious question mark in numeric content: '+JSON.stringify(match[0]));
+  }
+}
+
 // A partial class migration can look correct in the UI Kit while breaking other pages
 // or dynamically created elements. Keep the old/new inventory as a deployment guard.
 const newClasses=Object.values(classMap);

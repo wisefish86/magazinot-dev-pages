@@ -87,6 +87,18 @@ for(const name of pages){
           valuesEqual:JSON.stringify(original)===JSON.stringify(projected),
           cardCount:cards.length,rowCount:rows.length};
       }));
+      const temperatureQA=await page.evaluate(()=>{
+        const wrap=document.querySelector('.mot-table-wrap--cards.mot-table-wrap--desktop-scroll');
+        const values=[...wrap.querySelectorAll('tbody tr')].map(row=>row.cells[4].textContent.trim());
+        const projected=[...wrap.querySelectorAll('.mot-table-mobile-card')].map(card=>{
+          const item=[...card.querySelectorAll('.mot-table-mobile-card__item')].find(el=>el.querySelector('dt')?.textContent.trim()==='Температура');
+          return item?.querySelector('dd')?.textContent.trim();
+        });
+        return {values,projected};
+      });
+      const expectedTemperatures=['-20…+60 °C','-30…+80 °C','-40…+90 °C'];
+      if(JSON.stringify(temperatureQA.values)!==JSON.stringify(expectedTemperatures)||JSON.stringify(temperatureQA.projected)!==JSON.stringify(expectedTemperatures))
+        errors.push('UI Kit: temperature ranges corrupted in source table or mobile cards: '+JSON.stringify(temperatureQA));
       if(tableQA.length!==2||tableQA.filter(item=>item.wide).length!==1)
         errors.push('UI Kit: expected small and wide responsive table demonstrations: '+JSON.stringify(tableQA));
       for(const mode of tableQA){
